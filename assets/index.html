@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>下载</title>
+<link rel="icon" type="image/png" sizes="256x256" href="/favicon.png">
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/favicon.png">
+<meta name="theme-color" content="#ff5f7e">
+<style>
+  :root{
+    --text:#3b1430; --text2:#7a4258; --text3:#965a70;
+    --pill-bg:rgba(58,12,42,.30); --pill-fg:#ffe6ee;
+    --card-bg:rgba(255,255,255,.90); --card-border:rgba(255,255,255,.96);
+    --card-shadow:0 14px 36px rgba(120,24,70,.30);
+    --tile-grad:linear-gradient(135deg,#ff4d6d,#ff9f43);
+    --track:rgba(255,61,110,.14); --bar-grad:linear-gradient(90deg,#ff4d6d,#ff8a3d 58%,#ffd166);
+    --accent-bright:#e11d48; --pct:#e11d48;
+    --btn-bg:rgba(255,255,255,.78); --btn-border:rgba(225,29,72,.15);
+    --hover-bg:rgba(255,61,110,.10);
+    --bad:#be123c; --tile-bad:linear-gradient(135deg,#fb7185,#e11d48);
+    --tile-good:linear-gradient(135deg,#34d399,#0d9488);
+    --warn-bg:rgba(255,246,220,.94); --warn-fg:#6b3c00;
+    --dock-bg:rgba(42,12,38,.84); --dock-border:rgba(255,160,180,.30);
+    --dock-shadow:0 22px 54px rgba(60,8,40,.52), inset 0 1px 0 rgba(255,255,255,.10);
+    --dock-text:#fff4f6; --dock-muted:#d9a9bd; --dock-sep:rgba(255,255,255,.12);
+    --ring-track:rgba(255,255,255,.13);
+    --ring-txt-grad:linear-gradient(135deg,#ffe08a,#ffb199 52%,#ff9ecb);
+    --speed-grad:linear-gradient(90deg,#ffe08a,#ffb36b 50%,#ff8fa3);
+    --dock-btn-bg:rgba(255,255,255,.13); --dock-btn-fg:#ffe4ec; --pulse:#ffd166;
+  }
+  *{box-sizing:border-box}
+  html,body{min-height:100%}
+  body{
+    margin:0; min-height:100vh; position:relative;
+    background:
+      radial-gradient(560px 420px at 88% 6%, rgba(255,255,255,.42), transparent 64%),
+      radial-gradient(680px 520px at 4% 104%, rgba(255,45,110,.50), transparent 64%),
+      linear-gradient(135deg,#ff8a4c 0%,#ff5f7e 40%,#b84ad6 100%);
+    background-attachment:fixed;
+    color:var(--text);
+    font-family:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;
+    font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{position:relative; max-width:960px; min-height:100vh; margin:0 auto; padding:24px 28px 190px;
+    display:flex; flex-direction:column;}
+  .top{display:flex; align-items:flex-end; justify-content:space-between; gap:16px;}
+  h1{margin:0; font-size:30px; font-weight:700; letter-spacing:.4px; line-height:1.15;}
+  .summary{margin:7px 0 0; color:var(--text2); font-size:13px; min-height:20px;}
+  .badge{display:inline-flex; align-items:center; gap:8px; color:var(--pill-fg); font-size:12px;
+    background:var(--pill-bg); border-radius:999px; padding:6px 12px; margin-bottom:2px;}
+  .dot{width:8px; height:8px; border-radius:50%; background:var(--pulse);
+    box-shadow:0 0 0 3px color-mix(in srgb, var(--pulse) 28%, transparent);}
+  .dot.idle{background:var(--dock-muted); box-shadow:none;}
+  .banner{display:flex; gap:10px; align-items:center; margin-top:16px; padding:11px 14px; border-radius:12px;
+    background:var(--warn-bg); color:var(--warn-fg); font-size:13px; box-shadow:0 8px 22px rgba(80,30,10,.18);}
+  .banner svg{width:18px; height:18px; flex:none;}
+  .hidden{display:none !important;}
+  .list{margin:auto 0; padding-top:16px; display:flex; flex-direction:column; gap:12px;}
+  .card{
+    display:flex; align-items:center; gap:16px;
+    background:var(--card-bg); border:1px solid var(--card-border); border-radius:16px;
+    padding:18px 20px; box-shadow:var(--card-shadow);
+    backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    transition:background .15s ease, border-color .15s ease, box-shadow .15s ease;
+  }
+  .tile{width:52px; height:52px; border-radius:14px; flex:none; display:flex; align-items:center; justify-content:center;
+    background:var(--tile-grad); color:#fff; box-shadow:0 6px 16px rgba(0,0,0,.16);}
+  .card[data-kind="good"] .tile{background:var(--tile-good);}
+  .card[data-kind="bad"] .tile{background:var(--tile-bad);}
+  .tile svg{width:27px; height:27px;}
+  .body{flex:1; min-width:0;}
+  .row1{display:flex; align-items:baseline; justify-content:space-between; gap:12px;}
+  .name{font-size:17px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:.1px;}
+  .pct{font-size:15px; font-weight:700; flex:none; color:var(--pct); font-variant-numeric:tabular-nums;}
+  .row2{display:flex; justify-content:space-between; gap:12px; margin-top:5px; color:var(--text2); font-size:12.5px;}
+  .status{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .status b{color:var(--accent-bright); font-weight:700;}
+  .size{flex:none; font-variant-numeric:tabular-nums; color:var(--text2);}
+  .bar{margin-top:11px; height:6px; border-radius:3px; background:var(--track); overflow:hidden;}
+  .fill{height:100%; width:0%; border-radius:3px; background:var(--bar-grad); position:relative; overflow:hidden;
+    transition:width .95s linear, background .3s ease;}
+  .card[data-kind="bad"] .fill{background:var(--bad);}
+  .fill.busy::after{content:""; position:absolute; top:0; bottom:0; width:70px; left:-70px;
+    background:linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+    animation:shimmer 1.9s linear infinite;}
+  @keyframes shimmer{from{left:-70px} to{left:100%}}
+  .actions{display:flex; align-items:center; gap:6px; flex:none;}
+  .icon-btn{width:38px; height:38px; border-radius:11px; border:1px solid var(--btn-border); background:var(--btn-bg);
+    color:var(--text2); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0;
+    transition:background .12s ease, color .12s ease, transform .08s ease;}
+  .icon-btn:hover{background:var(--hover-bg); color:var(--accent-bright);}
+  .icon-btn:active{transform:scale(.94);}
+  .icon-btn svg{width:19px; height:19px;}
+  .empty{margin:auto; display:flex; flex-direction:column; align-items:center; text-align:center;
+    padding:46px 44px 42px; border-radius:20px; background:rgba(255,255,255,.84);
+    box-shadow:0 16px 38px rgba(120,24,70,.22); backdrop-filter:blur(14px); color:var(--text3); max-width:520px;}
+  .empty svg{width:60px; height:60px; opacity:.55; margin-bottom:12px; color:var(--accent-bright);}
+  .empty p{margin:0 0 6px; font-size:16px; font-weight:600; color:var(--text);}
+  .empty span{font-size:12.5px; line-height:1.6;}
+
+  /* ---------- 底部仪表盘：主环 + 副行 ---------- */
+  .dock{
+    position:fixed; z-index:10; left:50%; bottom:18px; transform:translateX(-50%);
+    width:min(904px, calc(100vw - 56px));
+    display:flex; align-items:center; gap:18px; padding:15px 20px; border-radius:24px;
+    background:var(--dock-bg); border:1px solid var(--dock-border); box-shadow:var(--dock-shadow);
+    color:var(--dock-text); backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px);
+    animation:dockIn .35s ease both;
+  }
+  @keyframes dockIn{from{opacity:0; transform:translate(-50%,14px)} to{opacity:1; transform:translate(-50%,0)}}
+  .cmain{display:flex; align-items:center; gap:15px; flex:1.2; min-width:0;}
+  .ring-wrap{position:relative; width:94px; height:94px; flex:none;}
+  .ring{width:94px; height:94px; display:block; transform:rotate(-90deg) scaleX(-1);}
+  .ring circle{fill:none; stroke-width:6.5;}
+  .ring .rt{stroke:var(--ring-track);}
+  .ring .rf{stroke-linecap:round; stroke-dasharray:188.5; stroke-dashoffset:188.5;
+    filter:drop-shadow(0 0 5px rgba(255,138,92,.55)); transition:stroke-dashoffset .9s linear;}
+  .ring-txt{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;}
+  .ring-txt b{font-size:21px; font-weight:800; letter-spacing:-.4px; font-variant-numeric:tabular-nums; line-height:1;
+    background:var(--ring-txt-grad); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .ring-wrap .ring-txt span{font-size:10px; letter-spacing:1.3px; color:var(--dock-muted); margin-top:3px;}
+  .cinfo{min-width:0; flex:1;}
+  .cname{display:flex; align-items:center; gap:7px; font-size:14.5px; font-weight:600; color:var(--dock-text); min-width:0;}
+  .nm{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .tdot{display:inline-block; width:7px; height:7px; border-radius:50%; flex:none;}
+  .cspeed{margin-top:3px; font-size:26px; font-weight:800; line-height:1.05; letter-spacing:-.4px; white-space:nowrap;
+    background:var(--speed-grad); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .cspeed small{font-size:13px; font-weight:700;}
+  .dsub{margin-top:4px; font-size:11.5px; color:var(--dock-muted); display:flex; align-items:center; gap:7px; white-space:nowrap; overflow:hidden;}
+  .dsub #dockState{overflow:hidden; text-overflow:ellipsis;}
+  .pulse{width:7px; height:7px; border-radius:50%; background:var(--pulse); flex:none; animation:pulse 1.8s ease-out infinite;}
+  .pulse.idle{background:var(--dock-muted); animation:none; box-shadow:none;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--pulse) 55%,transparent)} 75%{box-shadow:0 0 0 7px transparent} 100%{box-shadow:0 0 0 0 transparent}}
+  .ceta{flex:none; text-align:right; padding-left:6px;}
+  .ceta .dlab{font-size:10.5px; letter-spacing:1.3px; color:var(--dock-muted); font-weight:600; margin-bottom:3px;}
+  .ceta .eta-val{font-size:16px; font-weight:700; white-space:nowrap; color:var(--dock-text);}
+  .vsep{width:1px; align-self:stretch; margin:4px 0; background:var(--dock-sep); flex:none;}
+  .cside{flex:1; min-width:0; display:flex; flex-direction:column; gap:9px;}
+  .cmini{display:flex; align-items:center; gap:11px; min-width:0;}
+  .mini-ring{position:relative; width:48px; height:48px; flex:none;}
+  .mini-ring svg{width:48px; height:48px; display:block; transform:rotate(-90deg) scaleX(-1);}
+  .mini-ring circle{fill:none; stroke-width:6.5;}
+  .mini-ring .rt{stroke:var(--ring-track);}
+  .mini-ring .rf{stroke-linecap:round; stroke-dasharray:188.5; stroke-dashoffset:188.5;
+    filter:drop-shadow(0 0 4px rgba(255,95,162,.5)); transition:stroke-dashoffset .9s linear;}
+  .mini-ring .ring-txt b{font-size:11px;}
+  .cminfo{flex:1; min-width:0;}
+  .cmname{display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--dock-text); min-width:0;}
+  .cmsub{margin-top:2px; font-size:11.5px; color:var(--dock-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .cmsub b{background:var(--speed-grad); -webkit-background-clip:text; background-clip:text; color:transparent; font-weight:800; font-size:12.5px; margin-right:5px;}
+  .mbtn{width:30px; height:30px; border-radius:50%; border:0; flex:none; cursor:pointer; padding:0;
+    background:var(--dock-btn-bg); color:var(--dock-btn-fg); display:flex; align-items:center; justify-content:center;
+    transition:background .12s ease, transform .08s ease;}
+  .mbtn:hover{background:rgba(255,255,255,.22);}
+  .mbtn:active{transform:scale(.94);}
+  .mbtn svg{width:13px; height:13px;}
+
+  /* ---------- 顶栏：添加链接按钮 ---------- */
+  .top-actions{display:flex; align-items:center; gap:10px; flex:none;}
+  .add-btn{display:inline-flex; align-items:center; gap:7px; border:0; cursor:pointer; border-radius:999px;
+    padding:9px 16px 9px 13px; font:inherit; font-size:13px; font-weight:700; color:#a31545;
+    background:rgba(255,255,255,.92); box-shadow:0 8px 20px rgba(120,24,70,.25);
+    transition:transform .08s ease, box-shadow .15s ease, background .15s ease;}
+  .add-btn:hover{background:#fff; box-shadow:0 10px 26px rgba(120,24,70,.32);}
+  .add-btn:active{transform:scale(.96);}
+  .add-btn svg{width:16px; height:16px;}
+
+  /* ---------- 添加链接弹窗 ---------- */
+  .mask{position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; padding:24px;
+    background:rgba(40,8,32,.46); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); animation:fadeIn .18s ease;}
+  @keyframes fadeIn{from{opacity:0} to{opacity:1}}
+  .modal{width:min(640px,100%); max-height:min(660px,calc(100vh - 56px)); display:flex; flex-direction:column;
+    background:rgba(255,255,255,.97); border-radius:24px; box-shadow:0 30px 80px rgba(50,10,40,.45); overflow:hidden;
+    animation:popIn .22s cubic-bezier(.2,.9,.3,1.2);}
+  @keyframes popIn{from{opacity:0; transform:translateY(14px) scale(.97)} to{opacity:1; transform:none}}
+  .mhead{display:flex; align-items:center; gap:10px; padding:18px 22px 14px; border-bottom:1px solid rgba(225,29,72,.10);}
+  .mtitle{font-size:17px; font-weight:800; color:var(--text);}
+  .msub{font-size:12px; color:var(--text3); margin-top:2px;}
+  .mclose{margin-left:auto; width:32px; height:32px; border-radius:10px; border:0; background:rgba(225,29,72,.08);
+    color:var(--text2); cursor:pointer; display:grid; place-items:center; flex:none;}
+  .mclose:hover{background:rgba(225,29,72,.16); color:var(--accent-bright);}
+  .mclose svg{width:15px; height:15px;}
+  .mbody{padding:18px 22px; overflow:auto; flex:1; min-height:0;}
+  .paste-box{width:100%; resize:none; border:1.5px solid rgba(225,29,72,.20); border-radius:14px; padding:12px 14px;
+    font:inherit; font-size:13.5px; line-height:1.6; color:var(--text); background:#fff9fb; outline:none;
+    transition:border-color .15s, box-shadow .15s;}
+  .paste-box:focus{border-color:#ff5f7e; box-shadow:0 0 0 4px rgba(255,95,126,.16);}
+  .paste-row{display:flex; gap:10px; margin-top:12px; align-items:center;}
+  .pass-in{width:150px; flex:none; border:1.5px solid rgba(225,29,72,.18); border-radius:12px; padding:10px 12px;
+    font:inherit; font-size:13px; outline:none; background:#fff; color:var(--text);}
+  .pass-in:focus{border-color:#ff5f7e;}
+  .btn-primary{margin-left:auto; border:0; cursor:pointer; border-radius:12px; padding:11px 22px; font:inherit;
+    font-size:13.5px; font-weight:700; color:#fff; background:linear-gradient(135deg,#ff4d6d,#ff8a3d);
+    box-shadow:0 8px 20px rgba(225,29,72,.35); transition:transform .08s, filter .15s; white-space:nowrap;}
+  .btn-primary:hover{filter:brightness(1.05);}
+  .btn-primary:active{transform:scale(.97);}
+  .btn-primary:disabled{opacity:.55; cursor:default; filter:none;}
+  .btn-ghost{border:1.5px solid rgba(225,29,72,.18); cursor:pointer; border-radius:12px; padding:10px 18px;
+    font:inherit; font-size:13px; font-weight:600; color:var(--text2); background:#fff; white-space:nowrap;}
+  .btn-ghost:hover{background:var(--hover-bg); color:var(--accent-bright);}
+  .hint{font-size:12px; color:var(--text3); margin-top:12px; line-height:1.65;}
+  .err{margin-top:12px; padding:10px 12px; border-radius:12px; background:#fff1f2; color:#be123c; font-size:12.5px; line-height:1.55;}
+  .files-top{display:flex; align-items:center; gap:10px; font-size:12.5px; color:var(--text2); margin-bottom:9px;}
+  .files-top label{display:flex; align-items:center; gap:7px; cursor:pointer; font-weight:600;}
+  .chk{width:17px; height:17px; accent-color:#e11d48; cursor:pointer; flex:none;}
+  .files{border:1px solid rgba(225,29,72,.12); border-radius:14px; overflow:auto; max-height:290px; background:#fffafc;}
+  .frow{display:flex; align-items:center; gap:11px; padding:10px 13px; border-bottom:1px solid rgba(225,29,72,.07); cursor:pointer;}
+  .frow:last-child{border-bottom:0;}
+  .frow:hover{background:rgba(255,61,110,.05);}
+  .ficon{width:32px; height:32px; border-radius:9px; flex:none; display:grid; place-items:center;
+    background:var(--tile-grad); color:#fff;}
+  .ficon svg{width:17px; height:17px;}
+  .fname{flex:1; min-width:0; font-size:13.5px; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .fsize{flex:none; font-size:12px; color:var(--text3); font-variant-numeric:tabular-nums;}
+  .mfoot{display:flex; align-items:center; gap:10px; padding:14px 22px 18px; border-top:1px solid rgba(225,29,72,.08);}
+  .mfoot .btn-primary{margin-left:auto;}
+  .toast{position:fixed; left:50%; top:22px; transform:translateX(-50%) translateY(-16px); z-index:70;
+    background:rgba(42,12,38,.92); color:#fff4f6; padding:11px 18px; border-radius:14px; font-size:13px; font-weight:600;
+    box-shadow:0 14px 34px rgba(40,8,32,.4); opacity:0; pointer-events:none; transition:opacity .2s, transform .2s;
+    max-width:80vw; text-align:center;}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  .toast.bad{background:#be123c;}
+
+  /* ---------- 顶部菜单栏（米白 #fff3e5 · 蓝字 #1e67ad，与窗口标题栏衔接） ---------- */
+  .menubar{position:sticky; top:0; z-index:40; display:flex; align-items:center; gap:1px;
+    height:30px; padding:0 6px; background:#fff3e5; color:#1e67ad;
+    border-bottom:1px solid rgba(30,103,173,.14);
+    box-shadow:0 1px 0 rgba(255,255,255,.7) inset, 0 2px 8px rgba(90,60,30,.08);
+    font-size:12.5px; font-weight:500; user-select:none; -webkit-user-select:none;}
+  .mroot{position:relative; height:100%; display:flex; align-items:center;}
+  .mitem{appearance:none; -webkit-appearance:none; border:0; background:transparent; font:inherit; color:inherit;
+    height:22px; padding:0 9px; border-radius:4px; cursor:default; white-space:nowrap; display:inline-flex; align-items:center;}
+  .mitem:hover, .mroot.open .mitem{background:#d3e4f6;}
+  .mitem:focus-visible{outline:2px solid #1e67ad; outline-offset:-2px;}
+  .ddmenu{position:absolute; top:calc(100% + 1px); left:0; min-width:218px; padding:5px; z-index:45;
+    background:#fff; border:1px solid rgba(30,103,173,.22); border-radius:8px;
+    box-shadow:0 12px 30px rgba(40,30,20,.20), 0 2px 6px rgba(0,0,0,.08);}
+  .dditem{display:flex; align-items:center; justify-content:space-between; gap:26px; width:100%;
+    padding:6px 10px; border:0; background:transparent; border-radius:5px; font:inherit; font-size:13px;
+    color:#22303c; text-align:left; cursor:default; white-space:nowrap;}
+  .dditem:hover, .dditem:focus-visible{background:#eaf4ff; color:#1e67ad; outline:none;}
+  .dditem.danger:hover{background:#ffeef0; color:#c0264a;}
+  .dditem .key{font-size:11.5px; color:#8a97a3; font-weight:500;}
+  .ddsep{height:1px; margin:4px 6px; background:rgba(30,103,173,.13);}
+
+  /* ---------- 信息 / 确认弹窗 ---------- */
+  .info-modal{width:min(580px,100%);}
+  .confirm-modal{width:min(430px,100%);}
+  #infoBody h4{margin:15px 0 6px; font-size:13.5px; font-weight:800; color:var(--text);}
+  #infoBody h4:first-child{margin-top:0;}
+  #infoBody p, #infoBody li{font-size:13px; line-height:1.75; color:var(--text2);}
+  #infoBody p{margin:0 0 6px;}
+  #infoBody ol, #infoBody ul{margin:0 0 6px; padding-left:20px;}
+  #infoBody code{font-family:Consolas,"Cascadia Mono",monospace; font-size:12px; background:rgba(225,29,72,.07);
+    color:#a31545; border-radius:5px; padding:1px 5px; word-break:break-all;}
+  #infoBody .kbd{display:inline-block; font-family:Consolas,"Cascadia Mono",monospace; font-size:11.5px; color:#1e67ad;
+    background:#eaf4ff; border:1px solid rgba(30,103,173,.22); border-bottom-width:2px; border-radius:5px;
+    padding:0 6px; margin:0 1px; line-height:1.7;}
+  .kv{display:grid; grid-template-columns:88px 1fr; gap:8px 12px; font-size:12.5px; margin:0;}
+  .kv dt{color:var(--text3);}
+  .kv dd{margin:0; color:var(--text); word-break:break-all; line-height:1.55;}
+  .about-hero{display:flex; align-items:center; gap:14px; margin-bottom:12px;}
+  .about-hero img{width:64px; height:64px; border-radius:16px; box-shadow:0 8px 20px rgba(60,20,50,.22); flex:none;}
+  .about-hero b{font-size:19px; font-weight:800; color:var(--text); display:block; line-height:1.25;}
+  .about-hero span{font-size:12px; color:var(--text3);}
+  .about-desc{font-size:13px; line-height:1.7; color:var(--text2); margin:0 0 12px;}
+  .link-btn{border:1.5px solid rgba(225,29,72,.18); background:#fff; color:var(--text2); border-radius:11px;
+    padding:9px 15px; font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; white-space:nowrap;}
+  .link-btn:hover{background:var(--hover-bg); color:var(--accent-bright);}
+  .mfoot .link-btn:first-child{margin-left:auto;}
+  .btn-primary.danger{background:linear-gradient(135deg,#e11d48,#be123c); box-shadow:0 8px 20px rgba(190,18,60,.35);}
+  .cmsg{font-size:13.5px; line-height:1.8; color:var(--text2); white-space:pre-line;}
+</style>
+</head>
+<body>
+<nav class="menubar" id="menubar" aria-label="应用菜单">
+  <div class="mroot" data-menu="edit">
+    <button class="mitem" type="button" aria-haspopup="true" aria-expanded="false">编辑(E)</button>
+    <div class="ddmenu hidden" role="menu">
+      <button class="dditem" type="button" role="menuitem" data-act="paste-add"><span>粘贴并添加链接</span><span class="key">Ctrl+V</span></button>
+      <button class="dditem" type="button" role="menuitem" data-act="copy-summary"><span>复制当前进度摘要</span></button>
+      <button class="dditem" type="button" role="menuitem" data-act="open-config"><span>打开配置文件</span></button>
+      <button class="dditem" type="button" role="menuitem" data-act="purge"><span>清空已完成任务</span></button>
+      <div class="ddsep"></div>
+      <button class="dditem danger" type="button" role="menuitem" data-act="quit"><span>退出夸克猫</span></button>
+    </div>
+  </div>
+  <div class="mroot" data-menu="window">
+    <button class="mitem" type="button" aria-haspopup="true" aria-expanded="false">窗口(W)</button>
+    <div class="ddmenu hidden" role="menu">
+      <button class="dditem" type="button" role="menuitem" data-act="minimize"><span>最小化</span></button>
+      <button class="dditem" type="button" role="menuitem" data-act="reload"><span>重新加载界面</span><span class="key">F5</span></button>
+      <div class="ddsep"></div>
+      <button class="dditem" type="button" role="menuitem" data-act="open-downloads"><span>打开下载文件夹</span></button>
+      <button class="dditem" type="button" role="menuitem" data-act="open-parent"><span>打开上一级文件夹</span></button>
+      <button class="dditem" type="button" role="menuitem" data-act="open-data"><span>打开数据目录</span></button>
+      <button class="dditem" type="button" role="menuitem" data-act="open-log"><span>查看运行日志</span></button>
+      <div class="ddsep"></div>
+      <button class="dditem" type="button" role="menuitem" data-act="close-window"><span>关闭窗口</span></button>
+    </div>
+  </div>
+  <div class="mroot" data-menu="help">
+    <button class="mitem" type="button" aria-haspopup="true" aria-expanded="false">帮助(H)</button>
+    <div class="ddmenu hidden" role="menu">
+      <button class="dditem" type="button" role="menuitem" data-act="help"><span>使用帮助</span></button>
+      <button class="dditem" type="button" role="menuitem" data-act="shortcuts"><span>快捷键说明</span></button>
+      <button class="dditem" type="button" role="menuitem" data-act="faq"><span>常见问题</span></button>
+      <div class="ddsep"></div>
+      <button class="dditem" type="button" role="menuitem" data-act="home"><span>项目主页</span></button>
+      <button class="dditem" type="button" role="menuitem" data-act="update"><span>检查更新</span></button>
+      <button class="dditem" type="button" role="menuitem" data-act="feedback"><span>反馈问题</span></button>
+    </div>
+  </div>
+  <div class="mroot" data-menu="about">
+    <button class="mitem" type="button" aria-haspopup="true" aria-expanded="false">关于(A)</button>
+    <div class="ddmenu hidden" role="menu">
+      <button class="dditem" type="button" role="menuitem" data-act="about"><span>关于夸克猫下载</span></button>
+      <button class="dditem" type="button" role="menuitem" data-act="sysinfo"><span>系统信息</span></button>
+      <button class="dditem" type="button" role="menuitem" data-act="license"><span>开源许可 (GPL-3.0)</span></button>
+      <button class="dditem" type="button" role="menuitem" data-act="thirdparty"><span>第三方组件 (aria2)</span></button>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <header class="top">
+    <div>
+      <h1>下载</h1>
+      <p id="summary" class="summary">正在连接下载服务…</p>
+    </div>
+    <div class="top-actions">
+      <button id="btnAdd" class="add-btn" type="button" title="粘贴夸克网盘分享链接，直接在窗口里下载">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span>添加链接</span>
+      </button>
+      <div class="badge"><span id="dot" class="dot idle"></span><span id="badgeText">自动刷新</span></div>
+    </div>
+  </header>
+
+  <div id="offline" class="banner hidden">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 15.5H3z"/><path d="M12 10v4.5"/><path d="M12 17.2v.2"/></svg>
+    <span id="offlineText">无法连接下载服务（aria2 未运行或 RPC 无响应）。稍后会自动重试。</span>
+  </div>
+
+  <section id="list" class="list"></section>
+
+  <section id="empty" class="empty hidden">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4 16.5v2A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-2"/>
+    </svg>
+    <p>当前没有下载任务</p>
+    <span>点右上角「添加链接」粘贴夸克网盘分享链接即可直接下载，任务进度会自动显示在这里</span>
+  </section>
+</main>
+
+<div id="mask" class="mask hidden">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="添加夸克网盘链接">
+    <div class="mhead">
+      <div>
+        <div class="mtitle">添加夸克网盘链接</div>
+        <div class="msub">粘贴分享链接或整段分享文案，直接在窗口里下载</div>
+      </div>
+      <button id="mClose" class="mclose" type="button" title="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div id="panePaste" class="mbody">
+      <textarea id="linkText" class="paste-box" rows="4" spellcheck="false" placeholder="在这里粘贴夸克网盘分享链接或整段分享文案，例如：&#10;我用夸克网盘分享了「电影名」，点击链接即可保存。&#10;链接：https://pan.quark.cn/s/xxxxxxxxxxxx 提取码：abcd"></textarea>
+      <div class="paste-row">
+        <input id="passInput" class="pass-in" type="text" maxlength="8" spellcheck="false" placeholder="提取码（可选）">
+        <button id="btnParse" class="btn-primary" type="button">解析链接</button>
+      </div>
+      <div id="parseErr" class="err hidden"></div>
+      <div class="hint">支持带提取码的分享：粘贴整段文案会自动识别提取码，也可以手动填写。解析后默认勾选体积最大的文件（通常是正片），可再勾选别的文件或点「全选」；任务按队列顺序下载（一次一个，其余自动等待）。</div>
+    </div>
+    <div id="paneFiles" class="mbody hidden">
+      <div class="files-top">
+        <label><input id="chkAll" type="checkbox" class="chk"><span>全选</span></label>
+        <span id="filesSum" style="margin-left:auto"></span>
+      </div>
+      <div id="files" class="files"></div>
+      <div id="addErr" class="err hidden"></div>
+    </div>
+    <div id="mFootFiles" class="mfoot hidden">
+      <button id="btnBack" class="btn-ghost" type="button">返回重新粘贴</button>
+      <button id="btnAddSubmit" class="btn-primary" type="button">开始下载</button>
+    </div>
+  </div>
+</div>
+
+<div id="infoMask" class="mask hidden">
+  <div class="modal info-modal" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+    <div class="mhead">
+      <div>
+        <div class="mtitle" id="infoTitle"></div>
+        <div class="msub" id="infoSub"></div>
+      </div>
+      <button id="infoClose" class="mclose" type="button" title="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="mbody" id="infoBody"></div>
+    <div class="mfoot" id="infoFoot"></div>
+  </div>
+</div>
+
+<div id="confirmMask" class="mask hidden">
+  <div class="modal confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="mhead">
+      <div><div class="mtitle" id="confirmTitle"></div></div>
+    </div>
+    <div class="mbody"><div class="cmsg" id="confirmText"></div></div>
+    <div class="mfoot">
+      <button id="confirmCancel" class="btn-ghost" type="button">取消</button>
+      <button id="confirmOk" class="btn-primary" type="button">确定</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<div id="dock" class="dock hidden">
+  <div class="cmain">
+    <div class="ring-wrap">
+      <svg class="ring" viewBox="0 0 72 72">
+        <defs>
+          <linearGradient id="rg0" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ffe08a"/>
+            <stop offset=".52" stop-color="#ff8a5c"/>
+            <stop offset="1" stop-color="#ff5f7e"/>
+          </linearGradient>
+        </defs>
+        <circle class="rt" cx="36" cy="36" r="30"/>
+        <circle id="ringFill" class="rf" cx="36" cy="36" r="30" stroke="url(#rg0)"/>
+      </svg>
+      <div class="ring-txt"><b id="ringPct">0.0%</b><span>已完成</span></div>
+    </div>
+    <div class="cinfo">
+      <div class="cname"><span class="tdot" style="background:#ffd166"></span><span class="nm" id="dockName"></span></div>
+      <div class="cspeed"><span id="dockSpeedNum">0</span> <small id="dockSpeedUnit">B/s</small></div>
+      <div class="dsub"><span id="dockPulse" class="pulse idle"></span><span id="dockState">正在连接…</span></div>
+    </div>
+    <div class="ceta">
+      <div class="dlab">预计剩余</div>
+      <div class="eta-val" id="dockEta">--</div>
+    </div>
+  </div>
+
+  <div class="vsep" id="dockSep"></div>
+
+  <div class="cside" id="dockSide">
+    <div class="cmini" id="mini1">
+      <div class="mini-ring">
+        <svg viewBox="0 0 72 72">
+          <defs>
+            <linearGradient id="rg1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ffc14d"/>
+              <stop offset=".52" stop-color="#ff6b4a"/>
+              <stop offset="1" stop-color="#e0356f"/>
+            </linearGradient>
+          </defs>
+          <circle class="rt" cx="36" cy="36" r="30"/>
+          <circle class="rf" cx="36" cy="36" r="30" stroke="url(#rg1)"/>
+        </svg>
+        <div class="ring-txt"><b class="mpct">0.0%</b></div>
+      </div>
+      <div class="cminfo">
+        <div class="cmname"><span class="tdot" style="background:#ff9a5c"></span><span class="nm mname"></span></div>
+        <div class="cmsub msub"></div>
+      </div>
+      <button class="mbtn" type="button"></button>
+    </div>
+    <div class="cmini" id="mini2">
+      <div class="mini-ring">
+        <svg viewBox="0 0 72 72">
+          <defs>
+            <linearGradient id="rg2" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ff9db8"/>
+              <stop offset=".52" stop-color="#ff5fa2"/>
+              <stop offset="1" stop-color="#c04bd6"/>
+            </linearGradient>
+          </defs>
+          <circle class="rt" cx="36" cy="36" r="30"/>
+          <circle class="rf" cx="36" cy="36" r="30" stroke="url(#rg2)"/>
+        </svg>
+        <div class="ring-txt"><b class="mpct">0.0%</b></div>
+      </div>
+      <div class="cminfo">
+        <div class="cmname"><span class="tdot" style="background:#ff5fa2"></span><span class="nm mname"></span></div>
+        <div class="cmsub msub"></div>
+      </div>
+      <button class="mbtn" type="button"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var ICONS = {
+    film: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M8 4.5v15M16 4.5v15M3 9.2h5M3 14.8h5M16 9.2h5M16 14.8h5"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M8.2 12.3l2.6 2.6 5-5.2"/></svg>',
+    alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 15.5H3z"/><path d="M12 10v4.5"/><path d="M12 17.2v.2"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.6" y="5" width="3.6" height="14" rx="1.1"/><rect x="13.8" y="5" width="3.6" height="14" rx="1.1"/></svg>',
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6c0 .6.7 1 1.2.7l10.4-6.8c.5-.3.5-1 0-1.3L9.2 4.5C8.7 4.2 8 4.6 8 5.2z"/></svg>',
+    folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.3A1.8 1.8 0 0 1 4.8 5.5h4.1l1.9 2.1h8.4A1.8 1.8 0 0 1 21 9.4v7.8a1.8 1.8 0 0 1-1.8 1.8H4.8A1.8 1.8 0 0 1 3 17.2z"/></svg>'
+  };
+
+  var listEl = document.getElementById('list');
+  var emptyEl = document.getElementById('empty');
+  var offlineEl = document.getElementById('offline');
+  var offlineText = document.getElementById('offlineText');
+  var summaryEl = document.getElementById('summary');
+  var dotEl = document.getElementById('dot');
+  var badgeText = document.getElementById('badgeText');
+  var dockEl = document.getElementById('dock');
+  var ringFill = document.getElementById('ringFill');
+  var ringPct = document.getElementById('ringPct');
+  var dockName = document.getElementById('dockName');
+  var dockSpeedNum = document.getElementById('dockSpeedNum');
+  var dockSpeedUnit = document.getElementById('dockSpeedUnit');
+  var dockPulse = document.getElementById('dockPulse');
+  var dockState = document.getElementById('dockState');
+  var dockEta = document.getElementById('dockEta');
+  var dockSep = document.getElementById('dockSep');
+  var dockSide = document.getElementById('dockSide');
+
+  var C_RING = 2 * Math.PI * 30;   // 圆环 r=30 (viewBox 72)
+  var recs = new Map();            // gid -> record
+  var timer = null;
+
+  function bindMini(el){
+    var m = {
+      el: el,
+      ringFill: el.querySelector('.rf'),
+      pct: el.querySelector('.mpct'),
+      name: el.querySelector('.mname'),
+      sub: el.querySelector('.msub'),
+      btn: el.querySelector('.mbtn'),
+      gid: null, status: ''
+    };
+    m.btn.addEventListener('click', function(){
+      if (!m.gid) return;
+      doAction(m.gid, m.status === 'paused' ? 'unpause' : 'pause');
+    });
+    return m;
+  }
+  var minis = [bindMini(document.getElementById('mini1')), bindMini(document.getElementById('mini2'))];
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function fmtBytes(n){
+    if (!isFinite(n) || n < 0) return '--';
+    if (n < 1024) return Math.round(n) + ' B';
+    var u = ['KB','MB','GB','TB'], i = -1;
+    do { n /= 1024; i++; } while (n >= 1024 && i < 3);
+    return (n >= 100 ? n.toFixed(0) : n.toFixed(1)) + ' ' + u[i];
+  }
+  function fmtSpeed(v){
+    if (!isFinite(v) || v < 1) return '0 B/s';
+    return fmtBytes(v) + '/s';
+  }
+  function speedParts(v){
+    if (!isFinite(v) || v < 1) return ['0', 'B/s'];
+    var s = fmtSpeed(v), i = s.lastIndexOf(' ');
+    return [s.slice(0, i), s.slice(i + 1)];
+  }
+  function fmtEta(s){
+    if (!isFinite(s) || s <= 0) return '';
+    s = Math.round(s);
+    if (s >= 3600) { var h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h + ' 小时' + (m ? ' ' + m + ' 分' : ''); }
+    if (s >= 60) { var mm = Math.floor(s / 60), ss = s % 60; return mm + ' 分 ' + ss + ' 秒'; }
+    return s + ' 秒';
+  }
+  function pctOf(it){
+    if (it.status === 'complete') return 100;
+    if (it.total > 0) return Math.max(0, Math.min(100, it.completed * 100 / it.total));
+    return 0;
+  }
+  function etaOf(it){
+    if (it.status !== 'active') return '';
+    if (it.total > 0 && it.completed >= it.total) return '即将完成';
+    var r = recs.get(it.gid), sp = r ? r.ema : 0;
+    if (sp > 0 && it.total > it.completed) return fmtEta((it.total - it.completed) / sp);
+    return '';
+  }
+
+  function createRec(gid){
+    var el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML =
+      '<div class="tile"><span class="ico"></span></div>' +
+      '<div class="body">' +
+        '<div class="row1"><div class="name"></div><div class="pct"></div></div>' +
+        '<div class="row2"><div class="status"></div><div class="size"></div></div>' +
+        '<div class="bar"><div class="fill"></div></div>' +
+      '</div>' +
+      '<div class="actions">' +
+        '<button class="icon-btn btn-toggle" type="button"></button>' +
+        '<button class="icon-btn btn-folder" type="button" title="打开所在文件夹"></button>' +
+      '</div>';
+    var rec = {
+      el: el, gid: gid,
+      ico: el.querySelector('.ico'),
+      name: el.querySelector('.name'),
+      pct: el.querySelector('.pct'),
+      status: el.querySelector('.status'),
+      size: el.querySelector('.size'),
+      fill: el.querySelector('.fill'),
+      btnToggle: el.querySelector('.btn-toggle'),
+      btnFolder: el.querySelector('.btn-folder'),
+      ema: 0, curStatus: '', iconKey: ''
+    };
+    rec.btnFolder.innerHTML = ICONS.folder;
+    rec.btnToggle.addEventListener('click', function(){
+      doAction(gid, rec.curStatus === 'paused' ? 'unpause' : 'pause');
+    });
+    rec.btnFolder.addEventListener('click', function(){ doAction(gid, 'open'); });
+    return rec;
+  }
+
+  function updateRec(rec, it){
+    rec.curStatus = it.status;
+    rec.name.textContent = it.name || '(未命名文件)';
+    rec.name.title = it.path || it.name || '';
+
+    var pct = pctOf(it);
+    rec.fill.style.width = pct.toFixed(2) + '%';
+    rec.fill.classList.toggle('busy', it.status === 'active');
+
+    var kind = it.status === 'complete' ? 'good' : (it.status === 'error' ? 'bad' : '');
+    if (rec.el.getAttribute('data-kind') !== kind) rec.el.setAttribute('data-kind', kind);
+
+    if (it.status === 'active' && it.speed > 0) {
+      rec.ema = rec.ema ? (rec.ema * 0.55 + it.speed * 0.45) : it.speed;
+    } else if (it.status !== 'active') {
+      rec.ema = 0;
+    }
+    var speed = rec.ema;
+    var remain = it.total - it.completed;
+    var eta = (speed > 0 && remain > 0) ? remain / speed : 0;
+
+    rec.pct.textContent = it.status === 'complete' ? '' : (it.total > 0 ? pct.toFixed(1) + '%' : '');
+
+    var st = '';
+    switch (it.status) {
+      case 'active':
+        if (speed > 0) {
+          st = '正在下载 · <b>' + esc(fmtSpeed(speed)) + '</b>';
+          if (eta > 0) st += ' · 剩余 ' + esc(fmtEta(eta));
+        } else {
+          st = '正在下载…';
+        }
+        break;
+      case 'waiting': st = '等待中'; break;
+      case 'paused': st = '已暂停'; break;
+      case 'complete': st = '已完成'; break;
+      case 'error': st = '下载失败' + (it.error ? '：' + esc(it.error) : ''); break;
+      case 'removed': st = '已取消'; break;
+      default: st = esc(it.status);
+    }
+    if (rec.status.innerHTML !== st) rec.status.innerHTML = st;
+
+    if (it.status === 'complete') rec.size.textContent = fmtBytes(it.total);
+    else if (it.total > 0) rec.size.textContent = fmtBytes(it.completed) + ' / ' + fmtBytes(it.total);
+    else rec.size.textContent = fmtBytes(it.completed);
+
+    var showToggle = (it.status === 'active' || it.status === 'waiting' || it.status === 'paused');
+    rec.btnToggle.style.display = showToggle ? '' : 'none';
+    if (showToggle) {
+      rec.btnToggle.innerHTML = it.status === 'paused' ? ICONS.play : ICONS.pause;
+      rec.btnToggle.title = it.status === 'paused' ? '继续下载' : '暂停下载';
+    }
+    rec.btnFolder.style.display = it.path ? '' : 'none';
+
+    var ikey = kind + '|' + it.status;
+    if (rec.iconKey !== ikey) {
+      rec.iconKey = ikey;
+      rec.ico.innerHTML = it.status === 'complete' ? ICONS.check : (it.status === 'error' ? ICONS.alert : ICONS.film);
+    }
+  }
+
+  function updateDock(items){
+    if (!items || !items.length) {
+      dockEl.classList.add('hidden');
+      return;
+    }
+    dockEl.classList.remove('hidden');
+
+    var active = items.filter(function(x){ return x.status === 'active'; });
+    var queued = items.filter(function(x){ return x.status === 'waiting' || x.status === 'paused'; });
+    var main = active[0] || queued[0] || items[0];
+
+    /* ---- 主任务：大环 + 名称 + 总速度 + 剩余 ---- */
+    var pct = pctOf(main);
+    ringPct.textContent = pct.toFixed(1) + '%';
+    ringFill.style.strokeDashoffset = (C_RING * (1 - pct / 100)).toFixed(1);
+
+    var totalSpeed = 0;
+    active.forEach(function(x){
+      var r = recs.get(x.gid);
+      if (r) totalSpeed += r.ema;
+    });
+    /* 主环旁大号速度 = 主任务自己的速度（与卡片一致）；总速度显示在顶部摘要 */
+    var mainRec = recs.get(main.gid);
+    var mainSpeed = (main.status === 'active' && mainRec) ? mainRec.ema : 0;
+    var parts = speedParts(mainSpeed);
+    dockSpeedNum.textContent = parts[0];
+    dockSpeedUnit.textContent = parts[1];
+
+    var hasActive = active.length > 0;
+    dockPulse.classList.toggle('idle', !hasActive);
+
+    var st;
+    if (hasActive) {
+      if (main.status === 'active') {
+        st = '正在下载';
+        if (main.total > 0) st += ' · 已下载 ' + fmtBytes(main.completed) + ' / ' + fmtBytes(main.total);
+      } else {
+        st = '正在下载 ' + active.length + ' 项 · 主任务排队中';
+      }
+    } else if (main.status === 'paused') {
+      st = '已暂停' + (main.total > 0 ? ' · ' + fmtBytes(main.completed) + ' / ' + fmtBytes(main.total) : '');
+    } else if (main.status === 'waiting') {
+      st = '等待中';
+    } else if (main.status === 'complete') {
+      st = '已下载完成 · ' + fmtBytes(main.total);
+    } else if (main.status === 'error') {
+      st = '下载失败' + (main.error ? '：' + main.error : '');
+    } else {
+      st = main.status || '';
+    }
+    dockState.textContent = st;
+    dockName.textContent = main.name || '(未命名文件)';
+    dockName.title = main.path || main.name || '';
+
+    var eta = etaOf(main);
+    if (!eta) {
+      if (main.status === 'paused') eta = '已暂停';
+      else if (main.status === 'waiting') eta = '排队中';
+      else if (main.status === 'complete') eta = '已完成';
+      else if (main.status === 'error') eta = '已中止';
+      else eta = '--';
+    }
+    dockEta.textContent = eta;
+
+    /* ---- 副任务：最多 2 行 ---- */
+    var rest = items.filter(function(x){ return x !== main; });
+    var prio = { active: 0, paused: 1, waiting: 1, error: 2, complete: 3 };
+    rest.sort(function(a, b){
+      return (prio[a.status] == null ? 9 : prio[a.status]) - (prio[b.status] == null ? 9 : prio[b.status]);
+    });
+
+    for (var i = 0; i < minis.length; i++) {
+      var m = minis[i], t = rest[i];
+      if (!t) {
+        m.el.classList.add('hidden');
+        m.gid = null;
+        continue;
+      }
+      m.el.classList.remove('hidden');
+      m.gid = t.gid;
+      m.status = t.status;
+
+      var mp = pctOf(t);
+      m.pct.textContent = mp.toFixed(1) + '%';
+      m.ringFill.style.strokeDashoffset = (C_RING * (1 - mp / 100)).toFixed(1);
+      m.name.textContent = t.name || '(未命名文件)';
+      m.name.title = t.path || t.name || '';
+
+      var sub = '', r = recs.get(t.gid), sp = r ? r.ema : 0;
+      if (t.status === 'active') {
+        var te = etaOf(t);
+        sub = sp >= 1
+          ? '<b>' + esc(fmtSpeed(sp)) + '</b>' + (te ? ' · ' + esc(te) : '')
+          : '正在连接…';
+      } else if (t.status === 'paused') {
+        sub = '已暂停 · ' + mp.toFixed(1) + '%';
+      } else if (t.status === 'waiting') {
+        sub = '等待中';
+      } else if (t.status === 'complete') {
+        sub = '已完成';
+      } else if (t.status === 'error') {
+        sub = '下载失败';
+      } else {
+        sub = esc(t.status || '');
+      }
+      if (m.sub.innerHTML !== sub) m.sub.innerHTML = sub;
+
+      var canToggle = (t.status === 'active' || t.status === 'waiting' || t.status === 'paused');
+      m.btn.style.display = canToggle ? '' : 'none';
+      if (canToggle) {
+        m.btn.innerHTML = t.status === 'paused' ? ICONS.play : ICONS.pause;
+        m.btn.title = t.status === 'paused' ? '继续下载' : '暂停下载';
+      }
+    }
+    var hasSide = rest.length > 0;
+    dockSep.classList.toggle('hidden', !hasSide);
+    dockSide.classList.toggle('hidden', !hasSide);
+  }
+
+  function apply(data){
+    lastData = data;
+    if (!data || !data.ok) {
+      offlineEl.classList.remove('hidden');
+      if (data && data.error) offlineText.textContent = '无法连接下载服务：' + data.error + '（稍后自动重试）';
+      summaryEl.textContent = '下载服务未响应';
+      dotEl.classList.add('idle');
+      badgeText.textContent = '等待重连';
+      document.title = '下载';
+      return;
+    }
+    offlineEl.classList.add('hidden');
+
+    var items = data.items || [];
+    var seen = Object.create(null);
+    var order = [];
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      seen[it.gid] = true;
+      var rec = recs.get(it.gid);
+      if (!rec) { rec = createRec(it.gid); recs.set(it.gid, rec); }
+      updateRec(rec, it);
+      order.push(rec.el);
+    }
+    recs.forEach(function(rec, gid){
+      if (!seen[gid]) { rec.el.remove(); recs.delete(gid); }
+    });
+    for (var j = 0; j < order.length; j++) listEl.appendChild(order[j]);
+    emptyEl.classList.toggle('hidden', items.length > 0);
+
+    var active = items.filter(function(x){ return x.status === 'active'; });
+    var queued = items.filter(function(x){ return x.status === 'waiting' || x.status === 'paused'; });
+    var totalSpeed = 0;
+    active.forEach(function(x){ var r = recs.get(x.gid); if (r) totalSpeed += r.ema; });
+
+    updateDock(items);
+
+    if (active.length) {
+      var s = '正在下载 ' + active.length + ' 项';
+      if (active.length > 1 && totalSpeed >= 1) s += ' · 总速度 ' + fmtSpeed(totalSpeed);
+      if (queued.length) s += ' · 队列中 ' + queued.length + ' 项';
+      summaryEl.textContent = s;
+      dotEl.classList.remove('idle');
+      badgeText.textContent = '下载中';
+      var top = active[0];
+      document.title = pctOf(top).toFixed(1) + '% · ' + fmtSpeed(totalSpeed) + ' · 下载';
+    } else if (queued.length) {
+      summaryEl.textContent = '已暂停 / 排队 ' + queued.length + ' 项';
+      dotEl.classList.add('idle');
+      badgeText.textContent = '空闲';
+      document.title = '下载';
+    } else {
+      summaryEl.textContent = items.length ? '全部任务已结束' : '没有正在进行的下载';
+      dotEl.classList.add('idle');
+      badgeText.textContent = '空闲';
+      document.title = '下载';
+    }
+  }
+
+  function doAction(gid, action){
+    fetch('/api/action', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({gid: gid, action: action})
+    }).catch(function(){}).then(function(){ setTimeout(pollOnce, 350); });
+  }
+
+  /* ---------- 添加网盘链接 ---------- */
+  var maskEl = document.getElementById('mask');
+  var panePaste = document.getElementById('panePaste');
+  var paneFiles = document.getElementById('paneFiles');
+  var mFootFiles = document.getElementById('mFootFiles');
+  var linkText = document.getElementById('linkText');
+  var passInput = document.getElementById('passInput');
+  var btnParse = document.getElementById('btnParse');
+  var parseErr = document.getElementById('parseErr');
+  var filesEl = document.getElementById('files');
+  var filesSum = document.getElementById('filesSum');
+  var chkAll = document.getElementById('chkAll');
+  var addErr = document.getElementById('addErr');
+  var btnAddSubmit = document.getElementById('btnAddSubmit');
+  var toastEl = document.getElementById('toast');
+  var share = null;
+  var toastTimer = null;
+
+  function showErr(el, msg){
+    if (msg) { el.textContent = msg; el.classList.remove('hidden'); }
+    else el.classList.add('hidden');
+  }
+  function showToast(msg, bad){
+    toastEl.textContent = msg;
+    toastEl.classList.toggle('bad', !!bad);
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 3400);
+  }
+  function resetAdd(){
+    share = null;
+    linkText.value = '';
+    passInput.value = '';
+    showErr(parseErr, '');
+    showErr(addErr, '');
+    panePaste.classList.remove('hidden');
+    paneFiles.classList.add('hidden');
+    mFootFiles.classList.add('hidden');
+    btnParse.disabled = false;
+    btnParse.textContent = '解析链接';
+    filesEl.innerHTML = '';
+  }
+  function openAdd(){
+    resetAdd();
+    maskEl.classList.remove('hidden');
+    setTimeout(function(){ linkText.focus(); }, 60);
+  }
+  function closeAdd(){ maskEl.classList.add('hidden'); }
+
+  function updateSel(){
+    if (!share) return;
+    var n = 0, total = 0;
+    share.files.forEach(function(f){ if (f.checked) { n++; total += f.size || 0; } });
+    filesSum.textContent = '已选 ' + n + ' / ' + share.files.length + ' 个 · 共 ' + fmtBytes(total);
+    btnAddSubmit.disabled = n === 0;
+    btnAddSubmit.textContent = n ? '开始下载（' + n + '）' : '开始下载';
+    var all = n === share.files.length;
+    chkAll.checked = all;
+    chkAll.indeterminate = n > 0 && !all;
+  }
+
+  function renderFiles(){
+    filesEl.innerHTML = '';
+    share.files.forEach(function(f){
+      var row = document.createElement('label');
+      row.className = 'frow';
+      var cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.className = 'chk'; cb.checked = f.checked;
+      cb.addEventListener('change', function(){ f.checked = cb.checked; updateSel(); });
+      f._cb = cb;
+      var ic = document.createElement('span');
+      ic.className = 'ficon'; ic.innerHTML = ICONS.film;
+      var nm = document.createElement('span');
+      nm.className = 'fname'; nm.textContent = f.name; nm.title = f.name;
+      var sz = document.createElement('span');
+      sz.className = 'fsize'; sz.textContent = fmtBytes(f.size || 0);
+      row.appendChild(cb); row.appendChild(ic); row.appendChild(nm); row.appendChild(sz);
+      filesEl.appendChild(row);
+    });
+    updateSel();
+  }
+
+  function doParse(){
+    var text = linkText.value.trim();
+    if (!text) { showErr(parseErr, '请先粘贴夸克网盘分享链接或分享文案'); return; }
+    showErr(parseErr, '');
+    btnParse.disabled = true;
+    btnParse.textContent = '解析中…';
+    fetch('/api/link/parse', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text: text, passcode: passInput.value.trim()})
+    }).then(function(r){ return r.json(); }).then(function(d){
+      btnParse.disabled = false; btnParse.textContent = '解析链接';
+      if (!d.ok) {
+        showErr(parseErr, d.error || '解析失败');
+        if (d.needPasscode) passInput.focus();
+        return;
+      }
+      share = {pwd_id: d.pwd_id, files: (d.files || []).map(function(f, i){ f.checked = (i === 0); return f; })};
+      showErr(addErr, '');
+      renderFiles();
+      panePaste.classList.add('hidden');
+      paneFiles.classList.remove('hidden');
+      mFootFiles.classList.remove('hidden');
+    }).catch(function(e){
+      btnParse.disabled = false; btnParse.textContent = '解析链接';
+      showErr(parseErr, '解析请求失败：' + e);
+    });
+  }
+
+  function doAddSubmit(){
+    if (!share) return;
+    var fids = share.files.filter(function(f){ return f.checked; }).map(function(f){ return f.fid; });
+    if (!fids.length) return;
+    showErr(addErr, '');
+    btnAddSubmit.disabled = true;
+    btnAddSubmit.textContent = '正在加入…';
+    fetch('/api/link/add', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({pwd_id: share.pwd_id, fids: fids})
+    }).then(function(r){ return r.json(); }).then(function(d){
+      var added = (d && d.added) || [], failed = (d && d.failed) || [];
+      if (d && d.ok && added.length) {
+        closeAdd();
+        var msg = '已加入下载队列：' + added.length + ' 个文件';
+        if (failed.length) msg += '，' + failed.length + ' 个失败（' + failed[0].error + '）';
+        showToast(msg, failed.length > 0);
+        return;
+      }
+      var err = (d && d.error) || '添加失败';
+      if (failed.length) err = failed[0].name + '：' + failed[0].error;
+      showErr(addErr, '加入下载失败：' + err);
+      btnAddSubmit.disabled = false;
+      updateSel();
+    }).catch(function(e){
+      showErr(addErr, '请求失败：' + e);
+      btnAddSubmit.disabled = false;
+      updateSel();
+    });
+  }
+
+  document.getElementById('btnAdd').addEventListener('click', openAdd);
+  document.getElementById('mClose').addEventListener('click', closeAdd);
+  maskEl.addEventListener('click', function(e){ if (e.target === maskEl) closeAdd(); });
+  document.getElementById('btnParse').addEventListener('click', doParse);
+  document.getElementById('btnBack').addEventListener('click', function(){
+    share = null;
+    paneFiles.classList.add('hidden');
+    mFootFiles.classList.add('hidden');
+    panePaste.classList.remove('hidden');
+    showErr(addErr, '');
+    linkText.focus();
+  });
+  btnAddSubmit.addEventListener('click', doAddSubmit);
+  chkAll.addEventListener('change', function(){
+    if (!share) return;
+    var v = chkAll.checked;
+    share.files.forEach(function(f){ f.checked = v; if (f._cb) f._cb.checked = v; });
+    updateSel();
+  });
+  linkText.addEventListener('keydown', function(e){
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); doParse(); }
+  });
+
+  /* ---------- 顶栏菜单 / 信息弹窗 / 确认弹窗 ---------- */
+  var menubar = document.getElementById('menubar');
+  var infoMask = document.getElementById('infoMask');
+  var infoTitle = document.getElementById('infoTitle');
+  var infoSub = document.getElementById('infoSub');
+  var infoBody = document.getElementById('infoBody');
+  var infoFoot = document.getElementById('infoFoot');
+  var confirmMask = document.getElementById('confirmMask');
+  var confirmTitle = document.getElementById('confirmTitle');
+  var confirmText = document.getElementById('confirmText');
+  var confirmOk = document.getElementById('confirmOk');
+  var confirmCancel = document.getElementById('confirmCancel');
+  var REPO_URL = 'https://github.com/Beauterful/QuarkCat';
+  var lastData = null;
+  var appInfo = null;
+  var confirmResolve = null;
+
+  var hoverOpen = null;
+  function closeMenus(){
+    hoverOpen = null;
+    var roots = menubar.querySelectorAll('.mroot.open');
+    for (var i = 0; i < roots.length; i++) {
+      roots[i].classList.remove('open');
+      var b = roots[i].querySelector('.mitem');
+      if (b) b.setAttribute('aria-expanded', 'false');
+      var d = roots[i].querySelector('.ddmenu');
+      if (d) d.classList.add('hidden');
+    }
+  }
+  function openMenu(root){
+    closeMenus();
+    root.classList.add('open');
+    var b = root.querySelector('.mitem');
+    if (b) b.setAttribute('aria-expanded', 'true');
+    var d = root.querySelector('.ddmenu');
+    if (d) d.classList.remove('hidden');
+  }
+  menubar.addEventListener('click', function(e){
+    var btn = e.target.closest ? e.target.closest('.mitem') : null;
+    if (btn) {
+      var root = btn.parentNode;
+      if (root.classList.contains('open')) {
+        if (hoverOpen === root) { hoverOpen = null; } else { closeMenus(); }
+      } else { openMenu(root); }
+      return;
+    }
+    var item = e.target.closest ? e.target.closest('.dditem') : null;
+    if (item) { closeMenus(); menuAction(item.getAttribute('data-act')); }
+  });
+  menubar.addEventListener('mouseover', function(e){
+    var btn = e.target.closest ? e.target.closest('.mitem') : null;
+    if (!btn) return;
+    var root = btn.parentNode;
+    if (menubar.querySelector('.mroot.open') && !root.classList.contains('open')) { openMenu(root); hoverOpen = root; }
+  });
+  document.addEventListener('click', function(e){ if (!menubar.contains(e.target)) closeMenus(); });
+
+  function appAction(action, extra){
+    var body = {action: action};
+    if (extra) for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) body[k] = extra[k];
+    return fetch('/api/app', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+    }).then(function(r){ return r.json(); })
+      .then(function(d){
+        if (!d || !d.ok) showToast((d && d.error) || '操作失败', true);
+        return d || {ok: false};
+      })
+      .catch(function(e){ showToast('请求失败：' + e, true); return {ok: false}; });
+  }
+  function openUrl(url){
+    if (String(url).indexOf(REPO_URL) !== 0) { showToast('不支持的链接', true); return; }
+    appAction('open_url', {url: url});
+  }
+  function copyText(text, okMsg){
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      showToast(ok ? (okMsg || '已复制') : '复制失败，请手动复制', !ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function(){ showToast(okMsg || '已复制'); }, fallback);
+    } else { fallback(); }
+  }
+  function readClipboard(){
+    if (navigator.clipboard && navigator.clipboard.readText) return navigator.clipboard.readText();
+    return Promise.reject(new Error('no clipboard'));
+  }
+  function hasRunning(){
+    if (!lastData || !lastData.ok) return false;
+    return (lastData.items || []).some(function(x){
+      return x.status === 'active' || x.status === 'waiting' || x.status === 'paused';
+    });
+  }
+  function buildSummary(){
+    if (!lastData || !lastData.ok) return '夸克猫下载：下载服务未连接';
+    var items = lastData.items || [];
+    var lines = ['夸克猫下载' + (appInfo && appInfo.version ? ' v' + appInfo.version : '') + ' 进度摘要'];
+    if (!items.length) lines.push('当前没有下载任务');
+    items.forEach(function(it){
+      var st = {active: '下载中', waiting: '等待中', paused: '已暂停', complete: '已完成', error: '下载失败'}[it.status] || it.status;
+      var r = recs.get(it.gid);
+      var sp = (it.status === 'active' && r && r.ema >= 1) ? ' · ' + fmtSpeed(r.ema) : '';
+      var eta = etaOf(it);
+      lines.push('· ' + st + ' ' + pctOf(it).toFixed(1) + '%' + sp + (eta ? ' · 剩余 ' + eta : '') + ' — ' + (it.name || ''));
+    });
+    return lines.join('\n');
+  }
+  function pasteAdd(){
+    readClipboard().then(function(text){
+      openAdd();
+      text = String(text || '').trim();
+      if (!text) return;
+      linkText.value = text;
+      if (/pan\.quark\.cn\/s\//i.test(text)) {
+        doParse();
+      } else {
+        linkText.focus();
+        showToast('剪贴板内容里没有夸克分享链接，可修改后点「解析链接」', true);
+      }
+    }).catch(function(){
+      openAdd();
+      showToast('无法读取剪贴板，请直接在输入框里粘贴（Ctrl+V）', true);
+    });
+  }
+
+  /* ----- 确认弹窗 ----- */
+  function askConfirm(title, text, okLabel, danger){
+    return new Promise(function(resolve){
+      confirmResolve = resolve;
+      confirmTitle.textContent = title;
+      confirmText.textContent = text;
+      confirmOk.textContent = okLabel || '确定';
+      confirmOk.classList.toggle('danger', !!danger);
+      confirmMask.classList.remove('hidden');
+      setTimeout(function(){ confirmCancel.focus(); }, 40);
+    });
+  }
+  function closeConfirm(v){
+    confirmMask.classList.add('hidden');
+    confirmOk.classList.remove('danger');
+    if (confirmResolve) { var r = confirmResolve; confirmResolve = null; r(v); }
+  }
+  confirmOk.addEventListener('click', function(){ closeConfirm(true); });
+  confirmCancel.addEventListener('click', function(){ closeConfirm(false); });
+  confirmMask.addEventListener('click', function(e){ if (e.target === confirmMask) closeConfirm(false); });
+
+  /* ----- 信息弹窗 ----- */
+  var INFO = {
+    help: function(){
+      return {
+        title: '使用帮助', sub: '三步把夸克网盘分享变成下载任务',
+        html:
+          '<h4>三步开始下载</h4>' +
+          '<ol>' +
+            '<li>点右上角「＋ 添加链接」，或直接按 <span class="kbd">Ctrl</span>+<span class="kbd">V</span> 粘贴剪贴板里的夸克分享链接 / 整段分享文案。</li>' +
+            '<li>点「解析链接」，在文件列表里勾选需要的文件（默认勾选体积最大的正片），点「开始下载」。</li>' +
+            '<li>任务进入串行队列：一次只下载一个，其余显示「等待中」，前一个完成后自动接上。</li>' +
+          '</ol>' +
+          '<h4>窗口说明</h4>' +
+          '<ul>' +
+            '<li>页面中部：每个任务一张卡片，可暂停 / 继续、打开所在文件夹。</li>' +
+            '<li>底部仪表盘：左侧大圆环是主任务，右侧最多两行是其余任务。</li>' +
+            '<li>顶部标题栏：显示主任务完成度与实时速度。</li>' +
+          '</ul>' +
+          '<h4>保存位置与配置</h4>' +
+          '<p>默认保存到 <code>%USERPROFILE%\\Downloads\\QuarkCat</code>；可在「编辑 → 打开配置文件」修改 <code>download_dir</code>，保存后重新启动程序生效。</p>',
+        foot: '<button class="btn-primary" type="button" data-close>知道了</button>'
+      };
+    },
+    shortcuts: function(){
+      return {
+        title: '快捷键说明', sub: '在窗口里随时可用',
+        html:
+          '<h4>键盘快捷键</h4>' +
+          '<p><span class="kbd">Ctrl</span>+<span class="kbd">V</span>　在页面空白处（没有弹窗、光标不在输入框）按下：读取剪贴板，识别到夸克分享链接就直接打开解析。</p>' +
+          '<p><span class="kbd">Ctrl</span>+<span class="kbd">Enter</span>　在粘贴框里按下：直接开始解析链接。</p>' +
+          '<p><span class="kbd">Esc</span>　关闭下拉菜单或当前弹窗。</p>' +
+          '<p><span class="kbd">F5</span>　重新加载界面（不中断下载）。</p>',
+        foot: '<button class="btn-primary" type="button" data-close>知道了</button>'
+      };
+    },
+    about: function(info){
+      var v = (info && info.version) || '1.0.0';
+      return {
+        title: '关于夸克猫下载',
+        html:
+          '<div class="about-hero"><img src="/favicon.png" alt=""><div><b>夸克猫下载</b><span>QuarkCat v' + esc(v) + ' · 无需浏览器插件和篡改猴</span></div></div>' +
+          '<p class="about-desc">粘贴夸克网盘分享链接直接下载：内置 aria2 串行队列、断点续传与多任务进度仪表盘。单文件 exe，开箱即用。</p>' +
+          '<dl class="kv">' +
+            '<dt>版本</dt><dd>v' + esc(v) + '</dd>' +
+            '<dt>作者</dt><dd>Beauterful</dd>' +
+            '<dt>许可证</dt><dd>GPL-3.0（内置 aria2 为 GPLv2）</dd>' +
+            '<dt>项目主页</dt><dd>' + esc(REPO_URL) + '</dd>' +
+          '</dl>',
+        foot: '<button class="link-btn" type="button" data-url="' + REPO_URL + '">项目主页</button>' +
+              '<button class="link-btn" type="button" data-url="' + REPO_URL + '/releases">检查更新</button>' +
+              '<button class="btn-primary" type="button" data-close>关闭</button>'
+      };
+    },
+    sysinfo: function(info){
+      var i = info || {};
+      return {
+        title: '系统信息', sub: '反馈问题时附上这些信息，便于定位',
+        html:
+          '<dl class="kv">' +
+            '<dt>版本</dt><dd>QuarkCat v' + esc(i.version || '—') + '</dd>' +
+            '<dt>运行状态</dt><dd>' + (lastData && lastData.ok ? '下载服务已连接' : '下载服务未连接') + '</dd>' +
+            '<dt>程序文件</dt><dd>' + esc(i.exe || '—') + '</dd>' +
+            '<dt>数据目录</dt><dd>' + esc(i.dataDir || '—') + '</dd>' +
+            '<dt>下载目录</dt><dd>' + esc(i.downloadDir || '—') + '</dd>' +
+            '<dt>服务端口</dt><dd>' + esc(i.port || '—') + '</dd>' +
+            '<dt>aria2 端口</dt><dd>' + esc(i.ariaPort || '—') + '</dd>' +
+            '<dt>aria2 版本</dt><dd>' + esc(i.ariaVersion || '—') + '</dd>' +
+            '<dt>系统</dt><dd>' + esc(i.platform || '—') + '</dd>' +
+          '</dl>',
+        foot: '<button class="link-btn" type="button" data-copy="sysinfo">复制信息</button>' +
+              '<button class="btn-primary" type="button" data-close>关闭</button>'
+      };
+    },
+    license: function(){
+      return {
+        title: '开源许可', sub: 'GNU General Public License v3.0',
+        html:
+          '<h4>GPL-3.0</h4>' +
+          '<p>本项目代码以 <b>GNU General Public License v3.0</b> 发布：你可以自由使用、研究、修改和分发；如果发布修改后的版本，需要同样以 GPL-3.0 开源并提供完整源码，且不附带任何担保。</p>' +
+          '<h4>第三方组件</h4>' +
+          '<p>内置的 aria2 下载引擎遵循 <b>GNU GPL v2</b>，详见「关于 → 第三方组件」。</p>',
+        foot: '<button class="link-btn" type="button" data-url="' + REPO_URL + '/blob/main/LICENSE">查看许可证全文</button>' +
+              '<button class="btn-primary" type="button" data-close>关闭</button>'
+      };
+    },
+    thirdparty: function(){
+      return {
+        title: '第三方组件', sub: '开源组件与许可说明',
+        html:
+          '<h4>aria2 1.37.0（GPLv2）</h4>' +
+          '<p>内置下载引擎 <code>assets/aria2c.exe</code>，源码：<code>https://github.com/aria2/aria2</code>；许可证全文见程序附带 <code>aria2-COPYING.txt</code>。</p>' +
+          '<h4>PyInstaller</h4>' +
+          '<p>用于打包为单文件 exe（GPL with bootloader exception）。</p>' +
+          '<h4>Python</h4>' +
+          '<p>运行时与标准库，PSF License。</p>' +
+          '<h4>窗口渲染</h4>' +
+          '<p>使用系统已安装的 Microsoft Edge 或 Google Chrome 以应用模式显示界面；夸克分享解析仅调用公开分享页面所需接口，与夸克官方无关。</p>',
+        foot: '<button class="btn-primary" type="button" data-close>关闭</button>'
+      };
+    }
+  };
+
+  function sysinfoText(i){
+    i = i || {};
+    return ['QuarkCat v' + (i.version || '') + ' 系统信息',
+            '运行状态: ' + (lastData && lastData.ok ? '下载服务已连接' : '下载服务未连接'),
+            '程序文件: ' + (i.exe || ''),
+            '数据目录: ' + (i.dataDir || ''),
+            '下载目录: ' + (i.downloadDir || ''),
+            '服务端口: ' + (i.port || '') + ' / aria2 端口: ' + (i.ariaPort || ''),
+            'aria2 版本: ' + (i.ariaVersion || ''),
+            '系统: ' + (i.platform || '')].join('\n');
+  }
+  function renderInfo(kind){
+    var def = INFO[kind](appInfo);
+    infoTitle.textContent = def.title || '';
+    infoSub.textContent = def.sub || '';
+    infoSub.style.display = def.sub ? '' : 'none';
+    infoBody.innerHTML = def.html || '';
+    infoFoot.innerHTML = def.foot || '';
+    var nodes = infoFoot.querySelectorAll('[data-url],[data-copy],[data-close]');
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].addEventListener('click', function(){
+        var u = this.getAttribute('data-url');
+        if (u) { openUrl(u); return; }
+        var cp = this.getAttribute('data-copy');
+        if (cp) { copyText(sysinfoText(appInfo), '已复制系统信息'); return; }
+        closeInfo();
+      });
+    }
+    infoMask.classList.remove('hidden');
+  }
+  function openInfo(kind){
+    closeMenus();
+    if (kind === 'about' || kind === 'sysinfo') {
+      if (appInfo) { renderInfo(kind); return; }
+      fetch('/api/info').then(function(r){ return r.json(); }).then(function(d){
+        if (d && d.ok) appInfo = d;
+        renderInfo(kind);
+      }).catch(function(){ renderInfo(kind); });
+      return;
+    }
+    renderInfo(kind);
+  }
+  function closeInfo(){ infoMask.classList.add('hidden'); }
+  infoMask.addEventListener('click', function(e){ if (e.target === infoMask) closeInfo(); });
+  document.getElementById('infoClose').addEventListener('click', closeInfo);
+
+  function menuAction(act){
+    switch (act) {
+      case 'paste-add': pasteAdd(); break;
+      case 'copy-summary': copyText(buildSummary(), '已复制进度摘要'); break;
+      case 'open-config': appAction('open_config'); break;
+      case 'purge':
+        askConfirm('清空已完成任务',
+          '将列表里已完成 / 失败的任务记录清除，不会删除已下载的文件，也不影响正在下载和排队的任务。',
+          '清空', true).then(function(ok){
+            if (ok) appAction('purge').then(function(d){
+              if (d && d.ok) { showToast('已清空已完成任务'); setTimeout(pollOnce, 300); }
+            });
+          });
+        break;
+      case 'quit':
+        askConfirm('退出夸克猫下载',
+          hasRunning()
+            ? '当前还有任务正在下载或排队。\n退出后下载会暂停，下次启动会自动断点续传。\n确定退出吗？'
+            : '退出后后台下载服务会一起停止。\n下次启动会自动续传未完成的任务。\n确定退出吗？',
+          '退出', true).then(function(ok){
+            if (!ok) return;
+            appAction('quit').then(function(){ showToast('正在退出…'); });
+          });
+        break;
+      case 'minimize':
+        appAction('minimize').then(function(d){
+          if (d && d.ok && d.count === 0) showToast('没有找到窗口（可能已经最小化）', true);
+        });
+        break;
+      case 'reload': location.reload(); break;
+      case 'open-downloads': appAction('open_downloads'); break;
+      case 'open-parent': appAction('open_parent'); break;
+      case 'open-data': appAction('open_data'); break;
+      case 'open-log': appAction('open_log'); break;
+      case 'close-window':
+        appAction('close_window').then(function(d){
+          if (d && d.ok && d.count === 0) showToast('没有找到窗口', true);
+        });
+        break;
+      case 'help': case 'shortcuts': case 'about': case 'sysinfo': case 'thirdparty': case 'license':
+        openInfo(act); break;
+      case 'faq': openUrl(REPO_URL + '#常见问题'); break;
+      case 'home': openUrl(REPO_URL); break;
+      case 'update': openUrl(REPO_URL + '/releases'); break;
+      case 'feedback': openUrl(REPO_URL + '/issues/new'); break;
+    }
+  }
+
+  window.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') {
+      if (!confirmMask.classList.contains('hidden')) { closeConfirm(false); return; }
+      if (!infoMask.classList.contains('hidden')) { closeInfo(); return; }
+      if (!maskEl.classList.contains('hidden')) { closeAdd(); return; }
+      closeMenus();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'v' || e.key === 'V')) {
+      var t = e.target || {}, tag = t.tagName || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || t.isContentEditable) return;
+      if (!maskEl.classList.contains('hidden') || !infoMask.classList.contains('hidden') || !confirmMask.classList.contains('hidden')) return;
+      e.preventDefault();
+      pasteAdd();
+    }
+  });
+
+  function pollOnce(){
+    fetch('/api/state', {cache: 'no-store'}).then(function(r){ return r.json(); })
+      .then(function(data){ apply(data); })
+      .catch(function(){ apply({ok: false, error: ''}); })
+      .then(function(){ timer = setTimeout(pollOnce, 1000); });
+  }
+
+  window.addEventListener('beforeunload', function(){ if (timer) clearTimeout(timer); });
+  pollOnce();
+})();
+</script>
+</body>
+</html>
